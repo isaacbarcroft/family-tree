@@ -23,10 +23,15 @@ function LoginPageContent() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const info = deriveInfo(searchParams);
+  const next = searchParams.get("next") ?? "";
+  const destination = /^\/(events|memories)\/[\w-]+(?:\?photo=1)?$/.test(next) ? next : "/";
 
   useEffect(() => {
-    if (user) router.push("/");
-  }, [user, router]);
+    if (!user) return;
+    if (destination === "/") return router.replace("/");
+    // A direct load opens the standalone page without the login screen underneath.
+    window.location.replace(destination);
+  }, [user, router, destination]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +49,7 @@ function LoginPageContent() {
       setError("Invalid email or password");
       return;
     }
-    router.push("/");
+
   };
 
   return (

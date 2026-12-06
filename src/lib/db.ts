@@ -324,6 +324,18 @@ export async function addEvent(event: Omit<Event, "id">) {
   return data as Event
 }
 
+export async function getTimelineEntry(collection: "events" | "memories", id: string) {
+  const { data, error } = await supabase.from(collection)
+    .select("*")
+    .eq("id", id)
+    .is("deletedAt", null)
+    .maybeSingle()
+
+  if (error) throw error
+  if (!data) return null
+  return data as Event | Memory
+}
+
 export async function listEvents(options?: PaginationOptions): Promise<Event[]>
 export async function listEvents(options: PaginationOptions & { paginate: true }): Promise<PaginatedResult<Event>>
 export async function listEvents(options?: PaginationOptions & { paginate?: boolean }) {

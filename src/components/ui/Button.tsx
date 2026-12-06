@@ -52,7 +52,7 @@ export function Button({
       type={type}
       data-variant={variant}
       data-size={size}
-      className={`ui-btn inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border font-medium transition-colors duration-150 ${className}`}
+      className={`ui-btn inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border font-medium transition-colors duration-150 ${className}`}
       style={{
         fontFamily: "var(--font-body)",
         ...variantStyle[variant],

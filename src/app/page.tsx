@@ -14,9 +14,15 @@ import { Avatar, Button, Chip, Icon, PhotoFrame } from "@/components/ui";
 import { formatDate, getAge, getNextBirthday } from "@/utils/dates";
 import { toDisplayImageUrl } from "@/utils/imageUrl";
 import { shareInvite } from "@/utils/share";
+import { recoveryDestination } from "@/utils/passwordRecovery";
 import { HOME_RECENT } from "@/config/constants";
 
 export default function Home() {
+  useEffect(() => {
+    const destination = recoveryDestination(window.location.hash);
+    if (destination) window.location.replace(destination);
+  }, []);
+
   const { user } = useAuth();
   const [people, setPeople] = useState<Person[]>([]);
   const [memories, setMemories] = useState<Memory[]>([]);
@@ -520,7 +526,7 @@ function FeaturedMemory({ memory }: { memory: Memory | null }) {
       <p className="eyebrow" style={{ marginBottom: 14 }}>
         Featured memory
       </p>
-      <Link href="/memories" style={{ textDecoration: "none", color: "inherit" }}>
+      <Link href={`/memories/${memory.id}`} scroll={false} style={{ textDecoration: "none", color: "inherit" }}>
         <PhotoFrame
           src={photoSrc}
           alt={memory.title}
@@ -785,7 +791,8 @@ function RecentlyAddedColumn({ memories }: { memories: Memory[] }) {
         {memories.map((m, i) => (
           <Link
             key={m.id}
-            href="/memories"
+            href={`/memories/${m.id}`}
+            scroll={false}
             className="block pb-2.5"
             style={{
               fontSize: 13,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseRecoveryHash } from "@/app/reset-password/page"
+import { parseRecoveryHash, recoveryDestination } from "@/utils/passwordRecovery"
 
 // Helper: build a fake unsigned JWT with the given payload. parseRecoveryHash
 // only base64-decodes the middle segment to read `sub` and `email`; signature
@@ -69,5 +69,21 @@ describe("parseRecoveryHash", () => {
     const token = fakeJwt({ sub: "user-1", email: "ada@example.com" })
     const result = parseRecoveryHash(`access_token=${token}&type=recovery`)
     expect(result.kind).toBe("ok")
+  })
+})
+
+describe("recoveryDestination", () => {
+  it("routes an expired link to the retry screen without forwarding the error text", () => {
+    expect(recoveryDestination("#error=access_denied&error_code=otp_expired&sb=")).toBe("/reset-password")
+  })
+
+  it("keeps valid recovery credentials in the fragment", () => {
+    const hash = "#access_token=token&type=recovery&refresh_token=r"
+    expect(recoveryDestination(hash)).toBe("/reset-password" + hash)
+  })
+
+  it("ignores unrelated links", () => {
+    expect(recoveryDestination("#access_token=token&type=signup")).toBeNull()
+    expect(recoveryDestination("#memories")).toBeNull()
   })
 })

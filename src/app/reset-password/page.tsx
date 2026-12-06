@@ -2,7 +2,6 @@
 
 import {
   Suspense,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -12,19 +11,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Button, Icon } from "@/components/ui";
 
-const INVALID_LINK_MESSAGE = "Invalid or expired reset link. Please request a new one."
-const TOKEN_PARSE_FAILURE_MESSAGE = "Failed to process reset token. Please request a new link."
-
-interface RecoverySession {
-  access_token: string
-  refresh_token: string | undefined
-  user: { id: unknown; email: unknown }
-}
-
-type HashParseResult =
-  | { kind: "pending" }
-  | { kind: "error"; message: string }
-  | { kind: "ok"; session: RecoverySession }
+import { parseRecoveryHash } from "@/utils/passwordRecovery"
 
 function subscribeHash(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {}
@@ -37,41 +24,9 @@ function getHashSnapshot(): string {
   return window.location.hash
 }
 
-function getHashServerSnapshot(): string {
-  return ""
-}
-
-// Parse the recovery hash Supabase sends with the email link, e.g.
-// `#access_token=...&type=recovery&refresh_token=...`. Pure function so it can
-// run during render — no setState-in-effect cascade.
-export function parseRecoveryHash(rawHash: string): HashParseResult {
-  if (typeof window === "undefined") return { kind: "pending" }
-
-  const hash = rawHash.startsWith("#") ? rawHash.slice(1) : rawHash
-  if (!hash) return { kind: "error", message: INVALID_LINK_MESSAGE }
-
-  const params = new URLSearchParams(hash)
-  const accessToken = params.get("access_token")
-  const refreshToken = params.get("refresh_token")
-  const type = params.get("type")
-
-  if (type !== "recovery" || !accessToken) {
-    return { kind: "error", message: INVALID_LINK_MESSAGE }
-  }
-
-  try {
-    const payload = JSON.parse(atob(accessToken.split(".")[1]))
-    return {
-      kind: "ok",
-      session: {
-        access_token: accessToken,
-        refresh_token: refreshToken || undefined,
-        user: { id: payload.sub, email: payload.email },
-      },
-    }
-  } catch {
-    return { kind: "error", message: TOKEN_PARSE_FAILURE_MESSAGE }
-  }
+// Only the browser can distinguish a missing fragment from a valid link.
+function getHashServerSnapshot(): null {
+  return null
 }
 
 function ResetPasswordContent() {
@@ -88,20 +43,9 @@ function ResetPasswordContent() {
   const hashError = parsed.kind === "error" ? parsed.message : ""
   const error = submitError || hashError
 
-  // Persist the recovery session to localStorage so `supabase.auth.updateUser`
-  // can find it. Lives in an effect because it's a write-side side effect, not
-  // a state update.
-  useEffect(() => {
-    if (parsed.kind !== "ok") return;
-    if (typeof window === "undefined") return;
-    window.localStorage.setItem(
-      "family_tree_supabase_session",
-      JSON.stringify(parsed.session),
-    );
-  }, [parsed]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (parsed.kind !== "ok") return;
     setSubmitError("");
     if (password.length < 6) {
       setSubmitError("Password must be at least 6 characters");
@@ -112,15 +56,23 @@ function ResetPasswordContent() {
       return;
     }
     setLoading(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const { error: updateError } = await supabase.auth.updateUser({
+      password,
+      recoveryToken: parsed.session.access_token,
+    }).catch(() => ({ error: { message: "Unable to reach Supabase. Please try again." } }));
     setLoading(false);
     if (updateError) {
       setSubmitError(updateError.message);
       return;
     }
+    window.history.replaceState(window.history.state, "", "/reset-password");
     setSuccess(true);
-    setTimeout(() => router.push("/"), 2000);
+    setTimeout(() => router.replace("/login"), 2000);
   };
+
+  if (parsed.kind === "pending") {
+    return <AuthCenter><p role="status">Checking reset link…</p></AuthCenter>;
+  }
 
   if (success) {
     return (
@@ -142,7 +94,7 @@ function ResetPasswordContent() {
           className="mt-3"
           style={{ fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}
         >
-          Your password has been reset. Redirecting you now…
+          Your password has been reset. Sign in with your new password.
         </p>
       </AuthCenter>
     );

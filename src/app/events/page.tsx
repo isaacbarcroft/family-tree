@@ -275,7 +275,7 @@ function EventRow({
             className="display m-0"
             style={{ fontSize: 20, fontWeight: 500, color: "var(--ink)" }}
           >
-            {e.title}
+            <Link href={`/events/${e.id}`} scroll={false} className="hover:underline">{e.title}</Link>
           </h3>
           <Chip tone={EVENT_TONE[e.type]} icon={EVENT_ICON[e.type]}>
             {e.type}

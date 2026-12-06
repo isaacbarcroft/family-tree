@@ -469,16 +469,15 @@ export const supabase = {
         return { error: configError }
       }
 
-      const response = await fetch(`${supabaseUrl}/auth/v1/recover`, {
+      const url = new URL("/auth/v1/recover", supabaseUrl)
+      if (options?.redirectTo) url.searchParams.set("redirect_to", options.redirectTo)
+      const response = await fetch(url.toString(), {
         method: "POST",
         headers: {
           apikey: supabaseAnonKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          email,
-          ...(options?.redirectTo ? { redirect_to: options.redirectTo } : {}),
-        }),
+        body: JSON.stringify({ email }),
       })
 
       if (!response.ok) {
@@ -489,17 +488,19 @@ export const supabase = {
       return { error: null }
     },
 
-    async updateUser({ password }: { password: string }) {
+    async updateUser({ password, recoveryToken }: { password: string; recoveryToken: string }) {
       const configError = getConfigError()
       if (configError) {
         return { error: configError }
       }
 
-      const headers = await getFreshAuthHeaders(true)
-
       const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
         method: "PUT",
-        headers,
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${recoveryToken}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ password }),
       })
 

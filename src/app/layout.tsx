@@ -27,7 +27,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
+  detail,
 }: {
+  detail: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -43,6 +45,7 @@ export default function RootLayout({
         <AuthProvider>
           <NavBar />
           <main>{children}</main>
+          {detail}
         </AuthProvider>
       </body>
     </html>

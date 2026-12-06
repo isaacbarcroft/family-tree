@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from "@/lib/supabase"
@@ -78,12 +79,12 @@ function CallbackContent() {
         <div className="w-full max-w-sm bg-[var(--card-bg)] border border-[var(--card-border)] rounded-xl card-shadow p-8 text-center">
           <h1 className="text-2xl font-bold text-white mb-3">Verification Failed</h1>
           <p className="text-red-400 mb-6">{error}</p>
-          <a
+          <Link
             href="/login"
             className="inline-block bg-[var(--accent)] text-white px-6 py-2.5 rounded-lg hover:bg-[var(--accent-hover)] font-medium transition"
           >
             Go to Login
-          </a>
+          </Link>
         </div>
       </div>
     )

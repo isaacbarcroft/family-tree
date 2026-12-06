@@ -290,7 +290,7 @@ function MemoryCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-md transition-colors ${
+      className={`relative overflow-hidden rounded-md transition-colors ${
         isExpanded ? "sm:col-span-2 lg:col-span-3" : ""
       }`}
       style={{
@@ -300,11 +300,14 @@ function MemoryCard({
     >
       <button
         type="button"
-        onClick={() => {
-          if (!isEditing) onExpand();
-        }}
-        className="block w-full text-left"
-        style={{ background: "transparent", border: "none", cursor: isEditing ? "default" : "pointer", padding: 0 }}
+        onClick={onExpand}
+        disabled={isEditing}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? "Collapse" : "Open"} ${m.title}`}
+        className={`block w-full text-left focus-visible:outline-offset-[-3px] ${
+          isExpanded || isEditing ? "" : "after:absolute after:inset-0 after:content-['']"
+        }`}
+        style={{ background: "transparent", border: "none", padding: 0 }}
       >
         <PhotoFrame
           src={heroSrc}
@@ -370,7 +373,9 @@ function MemoryCard({
                 className="display m-0"
                 style={{ fontSize: 18, fontWeight: 500, color: "var(--ink)" }}
               >
-                {m.title}
+                {isExpanded ? (
+                  <Link href={`/memories/${m.id}`} scroll={false} className="hover:underline">{m.title}</Link>
+                ) : m.title}
               </h3>
               {isExpanded && isOwner ? (
                 <div className="flex shrink-0 items-center gap-1.5">

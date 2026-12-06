@@ -3,13 +3,15 @@ import { ReactNode, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "./AuthProvider"
 
-export default function ProtectedRoute({ children }: { children: ReactNode }) {
+export default function ProtectedRoute({ children, returnTo }: { children: ReactNode; returnTo?: string }) {
   const { user, loading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    if (!loading && !user) router.push("/login")
-  }, [user, loading, router])
+    if (loading || user) return
+    if (returnTo) return router.replace(`/login?next=${encodeURIComponent(returnTo)}`)
+    router.push("/login")
+  }, [user, loading, router, returnTo])
 
   if (loading || !user)
     return (
